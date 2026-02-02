@@ -46,6 +46,9 @@ flate2 = "1"
 # Hashing (for content verification)
 sha2 = "0.10"
 
+# Configuration parsing
+toml = "0.8"
+
 [dev-dependencies]
 tempfile = "3"
 

@@ -4,6 +4,7 @@
 //! Enables lazy-pulling of container images using the eStargz format.
 
 mod cache;
+mod daemon;
 mod estargz;
 mod fuse;
 mod remote;
