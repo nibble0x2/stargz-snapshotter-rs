@@ -18,7 +18,7 @@ serde_json = "1"
 tokio = { version = "1", features = ["full"] }
 
 # HTTP client for registry access
-reqwest = { version = "0.12", features = ["rustls-tls", "stream"] }
+reqwest = { version = "0.12", features = ["rustls-tls", "stream", "json"] }
 
 # FUSE filesystem (macOS/Linux)
 # Uncomment after installing macFUSE: brew install macfuse

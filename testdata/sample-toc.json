@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "bin/",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "name": "bin/sh",
+      "type": "symlink",
+      "linkName": "/bin/busybox"
+    },
+    {
+      "name": "bin/busybox",
+      "type": "reg",
+      "size": 833104,
+      "offset": 0,
+      "digest": "sha256:a1b2c3d4e5f6..."
+    },
+    {
+      "name": "etc/",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "name": "etc/passwd",
+      "type": "reg",
+      "size": 1256,
+      "offset": 833200
+    },
+    {
+      "name": "etc/group",
+      "type": "reg",
+      "size": 678,
+      "offset": 834500
+    },
+    {
+      "name": "lib/",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "name": "lib/libc.musl-x86_64.so.1",
+      "type": "reg",
+      "size": 654321,
+      "offset": 835200,
+      "chunkSize": 262144
+    },
+    {
+      "name": "lib/libc.musl-x86_64.so.1",
+      "type": "chunk",
+      "offset": 1097344,
+      "chunkOffset": 262144,
+      "chunkSize": 262144
+    },
+    {
+      "name": "lib/libc.musl-x86_64.so.1",
+      "type": "chunk",
+      "offset": 1359488,
+      "chunkOffset": 524288,
+      "chunkSize": 130033
+    },
+    {
+      "name": "usr/",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "name": "usr/bin/",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "name": ".prefetch.landmark",
+      "type": "reg",
+      "size": 1
+    }
+  ]
+}
