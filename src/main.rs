@@ -5,7 +5,7 @@
 
 mod cache;
 mod estargz;
-// mod fuse; // Requires macFUSE: brew install macfuse
+mod fuse;
 mod remote;
 
 use clap::{Parser, Subcommand};

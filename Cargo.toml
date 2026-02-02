@@ -9,6 +9,10 @@ repository = "https://github.com/nibble0x2/stargz-snapshotter-rs"
 keywords = ["containers", "stargz", "podman", "fuse", "lazy-loading"]
 categories = ["filesystem", "development-tools"]
 
+[features]
+default = []
+fuse = ["fuser"]
+
 [dependencies]
 # Serialization (for TOC parsing)
 serde = { version = "1", features = ["derive"] }
@@ -21,8 +25,9 @@ tokio = { version = "1", features = ["full"] }
 reqwest = { version = "0.12", features = ["rustls-tls", "stream", "json"] }
 
 # FUSE filesystem (macOS/Linux)
-# Uncomment after installing macFUSE: brew install macfuse
-# fuser = "0.15"
+# Requires macFUSE (macOS) or libfuse (Linux)
+fuser = { version = "0.15", optional = true }
+libc = "0.2"
 
 # Error handling
 thiserror = "2"
