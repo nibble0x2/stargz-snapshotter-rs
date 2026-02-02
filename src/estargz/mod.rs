@@ -4,5 +4,7 @@
 //! and provides access to file metadata within stargz layers.
 
 mod toc;
+mod reader;
 
 pub use toc::*;
+pub use reader::*;
