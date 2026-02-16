@@ -304,47 +304,116 @@ pub fn parse_footer(footer: &[u8]) -> Result<(i64, i64), FooterError> {
 }
 
 fn parse_estargz_footer(footer: &[u8]) -> Result<i64, FooterError> {
-    // Check for STARGZ magic in the extra field
-    // Extra field starts at byte 12 (after 10-byte header + 2-byte XLEN)
-    // SI1='S' (0x53), SI2='G' (0x47) at bytes 12-13
-    // Then LEN (2 bytes), then the subfield data
-    
+    // The footer is a valid gzip stream (51 bytes, NoCompression).
+    // The TOC offset is encoded in the gzip Extra field as:
+    //   SI1='S', SI2='G', LEN=22, DATA="%016xSTARGZ"
+    //
+    // Gzip header layout (RFC 1952):
+    //   [0..2]   magic: 1f 8b
+    //   [2]      method: 08 (deflate)
+    //   [3]      flags (FLG) — bit 2 = FEXTRA
+    //   [4..8]   mtime
+    //   [8]      xfl
+    //   [9]      os
+    //   [10..12] XLEN (if FEXTRA set) — little-endian u16
+    //   [12..]   extra field data
+
     if footer.len() < FOOTER_SIZE as usize {
         return Err(FooterError::TooShort);
     }
 
-    // The extra field subfield should contain "%016xSTARGZ"
-    // Let's find STARGZ in the footer
-    let footer_str = String::from_utf8_lossy(footer);
-    if let Some(stargz_pos) = footer_str.find("STARGZ") {
-        // The 16 hex digits should be right before "STARGZ"
-        if stargz_pos >= 16 {
-            let hex_str = &footer_str[stargz_pos - 16..stargz_pos];
-            if let Ok(offset) = i64::from_str_radix(hex_str, 16) {
-                return Ok(offset);
-            }
-        }
+    // Verify gzip magic
+    if footer[0] != 0x1f || footer[1] != 0x8b {
+        return Err(FooterError::InvalidMagic);
     }
 
-    Err(FooterError::InvalidMagic)
+    // Check FEXTRA flag (bit 2 of flags byte at offset 3)
+    let flags = footer[3];
+    if flags & 0x04 == 0 {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    // Read XLEN (little-endian u16 at offset 10)
+    let xlen = u16::from_le_bytes([footer[10], footer[11]]) as usize;
+    if 12 + xlen > footer.len() {
+        return Err(FooterError::TooShort);
+    }
+
+    // Parse extra field: SI1, SI2, LEN, subfield data
+    let extra = &footer[12..12 + xlen];
+    if extra.len() < 4 {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    let si1 = extra[0];
+    let si2 = extra[1];
+    if si1 != b'S' || si2 != b'G' {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    let slen = u16::from_le_bytes([extra[2], extra[3]]) as usize;
+    if 4 + slen > extra.len() {
+        return Err(FooterError::TooShort);
+    }
+
+    let subfield = &extra[4..4 + slen];
+    // subfield = "%016xSTARGZ" (22 bytes: 16 hex + 6 "STARGZ")
+    if subfield.len() < 22 {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    // Verify STARGZ magic at end
+    if &subfield[16..22] != b"STARGZ" {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    // Parse the 16-char hex offset
+    let hex_str = std::str::from_utf8(&subfield[..16])
+        .map_err(|_| FooterError::InvalidMagic)?;
+    let offset = i64::from_str_radix(hex_str, 16)
+        .map_err(|_| FooterError::InvalidMagic)?;
+
+    Ok(offset)
 }
 
 fn parse_legacy_footer(footer: &[u8]) -> Result<i64, FooterError> {
+    // Legacy format (47 bytes) — same structure but slightly smaller gzip
     if footer.len() < LEGACY_FOOTER_SIZE as usize {
         return Err(FooterError::TooShort);
     }
 
-    let footer_str = String::from_utf8_lossy(footer);
-    if let Some(stargz_pos) = footer_str.find("STARGZ") {
-        if stargz_pos >= 16 {
-            let hex_str = &footer_str[stargz_pos - 16..stargz_pos];
-            if let Ok(offset) = i64::from_str_radix(hex_str, 16) {
-                return Ok(offset);
-            }
-        }
+    // Same gzip-based parsing as eStargz footer
+    if footer[0] != 0x1f || footer[1] != 0x8b {
+        return Err(FooterError::InvalidMagic);
     }
 
-    Err(FooterError::InvalidMagic)
+    let flags = footer[3];
+    if flags & 0x04 == 0 {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    let xlen = u16::from_le_bytes([footer[10], footer[11]]) as usize;
+    if 12 + xlen > footer.len() {
+        return Err(FooterError::TooShort);
+    }
+
+    let extra = &footer[12..12 + xlen];
+    if extra.len() < 22 {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    // Legacy format stores offset directly in extra without SI1/SI2 framing
+    // Extra = "%016xSTARGZ" (22 bytes)
+    if &extra[16..22] != b"STARGZ" {
+        return Err(FooterError::InvalidMagic);
+    }
+
+    let hex_str = std::str::from_utf8(&extra[..16])
+        .map_err(|_| FooterError::InvalidMagic)?;
+    let offset = i64::from_str_radix(hex_str, 16)
+        .map_err(|_| FooterError::InvalidMagic)?;
+
+    Ok(offset)
 }
 
 /// Error parsing stargz footer

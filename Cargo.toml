@@ -51,6 +51,9 @@ toml = "0.8"
 
 [dev-dependencies]
 tempfile = "3"
+tar = "0.4"
+# Integration tests need these directly
+tokio = { version = "1", features = ["full"] }
 
 [profile.release]
 lto = true

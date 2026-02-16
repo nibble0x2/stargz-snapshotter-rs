@@ -1,1 +1,3 @@
 /target
+testdata/images/alpine-extracted/
+testdata/images/alpine-tar-inspect/
